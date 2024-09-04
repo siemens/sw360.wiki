@@ -66,7 +66,10 @@ export KEYCLOAK_ADMIN_PASSWORD=admin
 ```
 ./kc.sh start --log="console,file" --hostname-strict-backchannel=false --http-enabled=true --http-port=8083 --https-port=8533 --hostname-strict=false --hostname-strict-https=false
 ```
-
+* Run the start command with the necessary parameters(with debug mode):
+```
+sudo ./kc.sh start  --log="console,file" --hostname-strict-backchannel=false --http-enabled=true --http-port=8083 --https-port=8533 --hostname-strict=false --debug  --log-level=INFO,org.eclipse.sw360.keycloak.spi:debug,org.eclipse.sw360.keycloak.event.listener:debug
+```
 ## Clone SW360 Backend Repository
 
 * Run the clone command, `git clone git@github.com:siemens/sw360.git`
