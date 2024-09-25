@@ -96,10 +96,10 @@ sudo ./kc.sh start  --log="console,file" --hostname-strict-backchannel=false --h
  
 * After building the backend add the below files to providers folder in /opt/keycloak-24.0.2/providers/:
 ```
-sudo cp sw360/keycloak/user-storage-provider/target/user-registration-to-sw360users-db.jar /opt/keycloak-24.0.2/providers/
-sudo cp sw360/keycloak/event-listner/target/user-storage-provider-sw360.jar /opt/keycloak-24.0.2/providers
-sudo cp .m2/repository/org/eclipse/sw360/datahandler/18.0.0-SNAPSHOT/datahandler-18.0.0-SNAPSHOT.jar /opt/keycloak-24.0.2/providers/
-sudo cp .m2/repository/org/eclipse/sw360/commonIO/18.0.0-SNAPSHOT/commonIO-18.0.0-SNAPSHOT.jar /opt/keycloak-24.0.2/providers/
+sudo cp sw360/keycloak/user-storage-provider/target/sw360-keycloak-user-storage-provider.jar /opt/keycloak-24.0.2/providers/
+sudo cp sw360/keycloak/event-listner/target/sw360-keycloak-event-listener.jar /opt/keycloak-24.0.2/providers
+sudo cp .m2/repository/org/eclipse/sw360/datahandler/18.99.1-SNAPSHOT/datahandler-18.99.1-SNAPSHOT.jar /opt/keycloak-24.0.2/providers/
+sudo cp .m2/repository/org/eclipse/sw360/commonIO/18.99.1/commonIO-18.99.1.jar /opt/keycloak-24.0.2/providers/
 add libthrift-0.19.0.jar file to providers folder
 sudo wget https://repo1.maven.org/maven2/org/apache/httpcomponents/core5/httpcore5/5.2.4/httpcore5-5.2.4.jar
 ```
