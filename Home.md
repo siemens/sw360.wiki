@@ -34,8 +34,8 @@ GRANT ALL PRIVILEGES ON DATABASE keycloak TO keycloak;
 
 ## Install Keycloak:
 
-* Download Keycloak 24.0.2 from the official repository.
-* Or download the tar file `wget https://github.com/keycloak/keycloak/releases/download/24.0.2/keycloak-24.0.2.tar.gz`
+* Download Keycloak 26.0.5 from the official repository.
+* Or download the tar file `wget https://github.com/keycloak/keycloak/releases/download/26.0.5/keycloak-26.0.5.tar.gz`
 * Extract the downloaded file to the /opt folder, `sudo tar -xvf myfiles.tar -C /opt`
 * Goto keycloak conf folder and uncomment the following from keycloak.conf file:
 ```
@@ -70,38 +70,25 @@ export KEYCLOAK_ADMIN_PASSWORD=admin
 ```
 sudo ./kc.sh start  --log="console,file" --hostname-strict-backchannel=false --http-enabled=true --http-port=8083 --https-port=8533 --hostname-strict=false --debug  --log-level=INFO,org.eclipse.sw360.keycloak.spi:debug,org.eclipse.sw360.keycloak.event.listener:debug
 ```
-## Clone SW360 Backend Repository
-
-* Run the clone command, `git clone git@github.com:siemens/sw360.git`
-* Checkout to feat/RemoveLiferay branch
-
-## Download Apache Tomcat 10.1.23:
-
-* Download the tar file, `wget https://dlcdn.apache.org/tomcat/tomcat-10/v10.1.23/bin/apache-tomcat-10.1.23.tar.gz`
-* Extract it in /opt folder, `sudo tar -xvf apache-tomcat-10.1.23.tar.gz -C /opt/`
-
-## Download and Install Thrift 0.19.0:
-
-* Run the script *install-thrift.sh* present in scripts folder, `./install-thrift.sh --install`
-* check version, `thrift --version`
 
 ## Build the Backend:
 
-* Build the SW360 backend code using Maven, `mvn clean install -DskipTests`
-* Copy the generated WAR files to the webapps folder of Apache Tomcat, `cp $(find . -name "*.war")  /opt/apache-tomcat-10.1.23/webapps`
+* Build the SW360 backend code using Maven,
+  `mvn clean install -DskipTests -Dbase.deploy.dir=/opt/apache-tomcat-11.x.x/ -Dlistener.deploy.dir=/opt/keycloak-26.x.x/providers -P deploy`
 * Start the Apache Tomcat server.
 
 ## Keycloak Providers and Libraries:
- Providers are used to read users from sw360 db and register users from keycloak to sw360 db
+ Providers are used to read users from sw360 db and register users from keycloak to sw360 db.
  
-* After building the backend add the below files to providers folder in /opt/keycloak-24.0.2/providers/:
+* After building the backend with deploy profile, following files should be copied and available at `/opt/keycloak-26.0.5/providers/`:
 ```
-sudo cp sw360/keycloak/user-storage-provider/target/sw360-keycloak-user-storage-provider.jar /opt/keycloak-24.0.2/providers/
-sudo cp sw360/keycloak/event-listner/target/sw360-keycloak-event-listener.jar /opt/keycloak-24.0.2/providers
-sudo cp .m2/repository/org/eclipse/sw360/datahandler/18.99.1-SNAPSHOT/datahandler-18.99.1-SNAPSHOT.jar /opt/keycloak-24.0.2/providers/
-sudo cp .m2/repository/org/eclipse/sw360/commonIO/18.99.1/commonIO-18.99.1.jar /opt/keycloak-24.0.2/providers/
-add libthrift-0.19.0.jar file to providers folder
-sudo wget https://repo1.maven.org/maven2/org/apache/httpcomponents/core5/httpcore5/5.2.4/httpcore5-5.2.4.jar
+commonIO-19.0.0.jar
+datahandler-19.0.0.jar
+httpcore5-5.2.5.jar
+libthrift-0.20.0.jar
+spring-security-crypto-6.3.3.jar
+sw360-keycloak-event-listener.jar
+sw360-keycloak-user-storage-provider.jar
 ```
 
 ## Keycloak Admin Console:
@@ -115,6 +102,14 @@ sudo wget https://repo1.maven.org/maven2/org/apache/httpcomponents/core5/httpcor
 
 * Create Realm and name it sw360. ![createRealm](https://github.com/siemens/sw360/assets/58290634/027539e3-5152-484f-ba8c-b625c81e59c0)
 
+* Get the JWT issuer and key set for realm and update the backend file at
+  `rest/resource-server/src/main/resources/application.yml` and reinstall the backend with Tomcat restart
+  * Select "OpenID Endpoint Configuration" from the "Realm Settings" and copy "jwks_uri". It will look something like
+    `http://localhost:8083/realms/sw360/protocol/openid-connect/certs`
+    ![OpenIDEndpoints](https://github.com/user-attachments/assets/cb2aad22-c743-4ef5-af13-3cd0141622a2)
+  * Update the `issuer-uri` and `jwk-set-uri` in the `application.yml` file with this copied `jwks_uri`.
+  * Build and install the backend one more time.
+
 * Create Client in Keycloak. ![clientCreation](https://github.com/siemens/sw360/assets/58290634/c3d6e93c-554a-4050-b3ce-4bc6b9a3f346)
 
   * Follow the below steps for client creation:
@@ -125,7 +120,7 @@ sudo wget https://repo1.maven.org/maven2/org/apache/httpcomponents/core5/httpcor
     * Goto *Login settings* and enter below fields: ![Step3](https://github.com/siemens/sw360/assets/58290634/fad873fe-2bff-4ff5-9b2d-fa7e817eb4db)
 
 	```
-	Home URL: htt://localhost:3000
+	Home URL: http://localhost:3000
 	Valid redirect URIs: http://localhost:3000/api/auth/callback/keycloak, https://oauth.pstmn.io/v1/callback
 	Valid post logout redirect URIs: +
 	Web origins: *
@@ -171,15 +166,21 @@ sudo wget https://repo1.maven.org/maven2/org/apache/httpcomponents/core5/httpcor
 
 ## Clone SW360 Frontend Repository
 
-* Run the git clone command, `git clone git@code.siemens.com:sw360/sw360-frontend.git`
+* Run the git clone command, `git clone git@github.com:eclipse-sw360/sw360-frontend.git`
 * Create .env file inside the repository and add the following data: 
 ```
-NEXTAUTH_SECRET='secret'
-NEXT_PUBLIC_SW360_API_URL='http://localhost:8080'
-SW360_KEYCLOAK_CLIENT_ID=''
-SW360_KEYCLOAK_CLIENT_SECRET=''
-AUTH_ISSUER='http://localhost:8083/realms/sw360'
+NEXTAUTH_SECRET = 'secret'
+NEXT_PUBLIC_SW360_API_URL = 'http://localhost:8080'
 NEXTAUTH_URL='http://localhost:3000'
+NEXT_PUBLIC_SW360_REST_CLIENT_ID='trusted-sw360-client'
+NEXT_PUBLIC_SW360_REST_CLIENT_SECRET='sw360-secret'
+NEXT_PUBLIC_ENABLE_SW360_OAUTH_PROVIDER='true'
+#possible values are sw360basic, sw360oauth, keycloak
+#NEXT_PUBLIC_SW360_AUTH_PROVIDER='keycloak'
+SW360_KEYCLOAK_CLIENT_ID=
+SW360_KEYCLOAK_CLIENT_SECRET=
+AUTH_ISSUER=http://localhost:8083/realms/sw360
+
 ```
 * Get SW360_KEYCLOAK_CLIENT_ID and SW360_KEYCLOAK_CLIENT_SECRET from Keycloak console
   * SW360_KEYCLOAK_CLIENT_ID will be present in your client's *Settings* page.
